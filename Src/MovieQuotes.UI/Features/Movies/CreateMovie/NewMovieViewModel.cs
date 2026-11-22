@@ -20,9 +20,9 @@ internal partial class NewMovieViewModel : PageViewModelBase
     private readonly CreateMovieCommandHandler createMovieHandler;
     private bool returnToPreviousPageAfterSave = false;
     [ObservableProperty] private string _movieVideoPath = string.Empty;
+    [ObservableProperty] private string _BaseFolderDir = string.Empty;
     [ObservableProperty] private string _folderName = string.Empty;
     [ObservableProperty] private string _displayName = string.Empty;
-    [ObservableProperty] private string _movieSubtitlePath = string.Empty;
     [ObservableProperty] private string? _IMDBId = string.Empty;
     [ObservableProperty] private string? _coverURl = string.Empty;
     [ObservableProperty] private string? _description = string.Empty;
@@ -43,19 +43,11 @@ internal partial class NewMovieViewModel : PageViewModelBase
     }
 
     [RelayCommand]
-    private async Task LoadSubtitle(CancellationToken token)
+    private async Task LoadBaseFolder(CancellationToken token)
     {
-        ErrorMessages?.Clear();
-        try
-        {
-            var file = await filesService.OpenFileAsync("select subtitleFolder");
-            if (file is null) return;
-            MovieSubtitlePath = file.Path.LocalPath;
-        }
-        catch (Exception e)
-        {
-            ErrorMessages?.Add(e.Message);
-        }
+        var folder = await filesService.OpenFolderAsync("Select Base Folder");
+        if (folder is null) return;
+        BaseFolderDir = folder.Path.LocalPath;
     }
 
     [RelayCommand]
@@ -80,6 +72,7 @@ internal partial class NewMovieViewModel : PageViewModelBase
         var file = await filesService.OpenFileAsync("Select movie file");
         if (file is null) return;
         MovieVideoPath = file.Path.LocalPath;
+        BaseFolderDir = Directory.GetParent(file.Path.LocalPath)?.FullName??"";
         FolderName = Directory.GetParent(file.Path.LocalPath)?.Name??"";
     }
 
@@ -87,9 +80,8 @@ internal partial class NewMovieViewModel : PageViewModelBase
     private async Task SaveIntoDb(CancellationToken token = default)
     {
         ErrorMessages?.Clear(); 
-        var baseFolder = Directory.GetParent(Path.GetDirectoryName(MovieVideoPath)??"")?.FullName;
 
-        var command = new CreateMovieCommand(baseFolder ??"", FolderName, DisplayName, Year ?? 0, MovieVideoPath, Description, IMDBId, CoverURl);
+        var command = new CreateMovieCommand(BaseFolderDir ??"", FolderName, DisplayName, Year ?? 0, MovieVideoPath, Description, IMDBId, CoverURl);
 
         IsBusy = true;
         var result = await createMovieHandler.Handle(command, token);
@@ -114,9 +106,9 @@ internal partial class NewMovieViewModel : PageViewModelBase
         {
             this.returnToPreviousPageAfterSave = true;
             MovieVideoPath = info.LocalPath;
-            MovieSubtitlePath = info.SubtitlePath ?? "";
             IMDBId = info.IMDBId;
             DisplayName = info.Title;
+            BaseFolderDir = info.BaseFolderDir;
             FolderName = info.FolderName;
             CoverURl = info.CoverUrl;
             Description = info.Description;
@@ -126,12 +118,12 @@ internal partial class NewMovieViewModel : PageViewModelBase
     private void ResetProperties()
     {
         MovieVideoPath = string.Empty;
-        MovieSubtitlePath = string.Empty;
         IMDBId = string.Empty;
         DisplayName = string.Empty;
         FolderName = string.Empty;
         CoverURl = string.Empty;
         Description = string.Empty;
+        BaseFolderDir = string.Empty;
         Year = null;
     }
 }

@@ -18,11 +18,15 @@ public class FilesService : IFilesService
         _target = target;
     }
 
-    public async Task<IStorageFolder?> OpenFolderAsync(string title = "select folder")
+    public async Task<IStorageFolder?> OpenFolderAsync(string title = "select folder", string? suggestedStartLocation = null)
     {
+         // Resolve the string path into an IStorageFolder
+         IStorageFolder? startLocation = await _target.StorageProvider.TryGetFolderFromPathAsync(suggestedStartLocation!);
+
         var result = await _target.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions()
         {
             Title = title,
+            SuggestedStartLocation  = startLocation,
 
         });
         return result.Count >= 1 ? result[0] : null;
@@ -109,5 +113,10 @@ public class FilesService : IFilesService
 
         return true;
 
+    }
+
+    public Task<IStorageFolder?> ConvertToStorageFolder(string path)
+    {
+        return _target.StorageProvider.TryGetFolderFromPathAsync(path);
     }
 }

@@ -2,27 +2,43 @@ namespace MovieQuotes.AI;
 
 using System.Text.Json;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
 using OllamaSharp;
 
 
 
 public class LLMService
 {
-    IChatClient chatClient ;
-    StudyMaterialAiGenerator generator;
-    readonly string cacheDirectory;
-    public LLMService(string OllamaApiUrl, string modelName)
+    public record LLMSettings( bool EnableOllamaIntegration, string OllamaApiUrl, string ModelName,string AICacheDirectory);
+    
+    IChatClient? chatClient ;
+    StudyMaterialAiGenerator? generator;
+    readonly string cacheDirectory = string.Empty;
+    private readonly ILogger<LLMService> logger;
+    bool isOllamaIntegrationEnabled ;
+    public LLMService(LLMSettings settings,ILogger<LLMService> logger)
     {
-        chatClient = new OllamaApiClient(OllamaApiUrl, modelName);
+        this.logger = logger;
+        if (!settings.EnableOllamaIntegration)
+        {
+            logger.LogWarning("Ollama integration is disabled.");
+            isOllamaIntegrationEnabled = false;
+            return ;   
+        }
+
+        chatClient = new OllamaApiClient(settings.OllamaApiUrl, settings.ModelName);
         generator = new StudyMaterialAiGenerator(chatClient);
-        cacheDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "MovieQuotes",
-                "cache");
-    } 
+        cacheDirectory = settings.AICacheDirectory;
+        this.logger = logger;
+    }
 
     public async Task<StudyMaterialAiResponse?> GenerateAISuggestionForStudyMaterial(int id, string phrase, string content, CancellationToken cancellationToken = default)
     {
+        if (!isOllamaIntegrationEnabled)
+        {
+            this.logger.LogWarning("Ollama integration is disabled. Cannot generate AI suggestion.");
+            return null;
+        }
         var cachedResponse = await LoadResponseFromCacheAsync(id);
         if (cachedResponse != null)
         {

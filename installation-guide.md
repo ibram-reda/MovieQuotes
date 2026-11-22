@@ -1,103 +1,40 @@
-## Linux
-this steps works fine for ubuntu linux 24.04 first we need to prepare a database, and optain connection string  to it 
-
 ### 1. install VLC and ffmpeg
 `MovieQuotes` use [Vlc] as vedio player and use ffmpeg to cut and generate vedio clips
+#### Linux
 ```bash
 sudo apt update
 sudo apt install -y vlc libvlc-dev ffmpeg
 ```
- 
-
-### 2. install .NET sdk
-to [install .Net] in your system
-```bash
-sudo add-apt-repository ppa:dotnet/backports
+#### windows
+on windows you don't need to install LibVLC just use the package  `VideoLAN.LibVLC.Windows` in Project MovieQoutes.UI
+for ffmpeg on windows you can [download](ffmpeg.org/download.html) the binaries in some location and add a path to it in the environment variables ... just make the command `ffmpeg` avalible in the cmd. the following should be run successfully
+```cmd
+ffmpeg -version
 ```
+ 
+### 2. install .NET sdk
+[install .Net] in your system
+#### linux
 ```bash
 sudo apt-get update && \
-  sudo apt-get install -y dotnet-sdk-9.0
+  sudo apt-get install -y dotnet-sdk-10.0
 ```
+#### windows
+download the exe setup and follow the steps
+
 check if every thing is fine
 ```bash
 dotnet --list-sdks
 ```
+
+### (optional) install dotnet tools
 this app use entity framework to work with database so we need to [install entity framework tools] 
 ```bash
 dotnet tool install --global dotnet-ef
 ```
 
-
-### 3. Database preperation
-the follwoing line will install mysql in your system
-```bash
-sudo apt update
-sudo apt upgrade
-sudo apt install mysql-server
-```
-if every thing goes fine then the follwoing line will execute with no error .. if you get command not found then there is some problem in 
-```
-mysql -V
-```
-
-(optional) secure your sql installation by answering few questions
-```bash
-sudo mysql_secure_installation
-```
-
-now we need to set password for our root user, we will need this in our connection string get into your mysql as the root user:
-```bash
-mysql -u root
-```
-and create database and user
-```sql
-CREATE DATABASE MovieQuotesDb;
-
-CREATE USER 'moviequotes'@'localhost' IDENTIFIED BY 'YourPassword';
-
-GRANT ALL PRIVILEGES ON MovieQuotesDb.* TO 'moviequotes'@'localhost';
-
-FLUSH PRIVILEGES;
-```
-Replace `YourPassword` with your desired password. after finsh type `Exit` to return
-
-your connection string now is ready is like the follwoing 
-```
-Server=localhost;Database=MovieQuotesDb;User=moviequotes;Password=<your password>;
-```
-update your connection string in AppSetting in [api project][5] and in the [UI Project][4]
-
-### 4. Create the database Tables
-Navigate your Terminal to the location `./Src/MovieQuotes.Infrastructure` and update the database it will create the database and it's tables
-```bash
-cd ./src/MovieQuotes.Infrastructure/
-dotnet ef database update -s ../MovieQuotes.Api/MovieQuotes.Api.csproj
-```
-
-### 5. Settings and configuration
-add appsettings.json to `~/.config/MovieQuotes/appsettings.json`
-```json
-{
-"MoviesLibraryPath":"<Movie Library Path>",
-"VideoCacheFolderPath":"<Video Cash Path>",
-"SubtitleFontSize":45,
-"IsDarkMode":true,
-"AppDataFolderPath":"<DataFolder Path>",
-"TmdbApiKey":"<your TmdApiKey>",
-"ConnectionString":"<connection String>",
-"OllamaApiUrl":"http://localhost:11434",
-"OllamaModelName":"qwen3.5:9b"}
-```
-`VideoCacheFolderPath`: a location on your system to generate short video clips on it
-
-*MovieQuotes* integrates with [TMDB](https://www.themoviedb.org) to fetch movie metadata when creating a movie instance, including posters, backdrops, genres, and the TMDB ID. 
-
-Because the TMDB API key has usage quotas and rate limits, it is not included in the repository. You can create your own API key from TMDB and store it in settings page.
-
-**Note** *MovieQuotes* will still work without a TMDB API key, but in that case you will need to provide all movie data manually instead of having it fetched automatically from TMDB.
-
-### 6. run the application
-navigate your terminal to the uI project
+### 3. run the application
+navigate your terminal to the UI project
 ```bash
 cd ./src/MovieQuotes.UI
 ```
@@ -106,7 +43,13 @@ and Build and run the appliation
 dotnet run
 ```
 
-### 7. populate with data and movies
+### 4. Settings and first-time configuration
+On first launch, MovieQuotes opens a setup window. Select an existing movies library folder and confirm the App data Folder. The setup is saved to `~/.config/MovieQuotes/appsettings.json`; subsequent launches skip setup while the saved library path and database settings remain valid.
+
+TMDB, Ollama, display, and cache settings can be changed later from the Settings page. A TMDB API key is optional; without one, movie details can be entered manually.
+
+
+### 5. populate with data and movies
 download your vedios/Movies from internet or from anywhere but we need 3 basic file ber each movie we need Photo called `cover.jpg` we need vedio `<yourmovieName>.mp4` and subtitle file `<yourMovieName>.en.srt` locate your movies in folder structure like the  following - you can have optional more file like `info.json` file that contains IMDBID and description of the movie
 
 ```
@@ -136,41 +79,8 @@ info.json content example
 you can automaticlly get this data in the application in the home view click the button called `change folder` and navigate to your root folder and select it, the data will apperear in out of sync Quee, click the auto add it will automaticaly added to your database.
 
 
-
-## Addtional information
-MovieQuotes currently uses MySQL. Other relational databases may be possible because the data layer uses EF Core, but additional provider/configuration changes may be required.
-
-and get the connection strings add it update your connection string in AppSetting in [api project][5] and in the [UI Project][4]
-
-get the correct [enity framework database providers] nuget package i use mysql 
-```
-MySql.EntityFrameworkCore
-```
-to work with sqlserver you need to install this package instead
-```
-Microsoft.EntityFrameworkCore.SqlServer
-```
-
-and then remove the [migration folder in Infrastructure](./Src/MovieQuotes.Infrastructure/Migrations/) projet and reginerate it with the new provider
-```bash
-cd ./Src/MovieQuotes.Infrastructure/
-dotnet ef Migrations add IntialCreate -s ../MovieQuotes.Api/MovieQuotes.Api.csproj
-```
-
-
-### windows notes
-on windows you don't need to install LibVLC just use the package  `VideoLAN.LibVLC.Windows` in Project MovieQoutes.UI
-for ffmpeg on windows you can download the binaries in some location and add a path to it in the environment variables ... just make the command `ffmpeg` avalible in the cmd.
-
-
-[install .Net]: https://learn.microsoft.com/en-us/dotnet/core/install/linux-ubuntu-install?tabs=dotnet9&pivots=os-linux-ubuntu-2404
+[install .Net]: https://dotnet.microsoft.com/en-us/download
 
 [vlc]: https://code.videolan.org/videolan/LibVLCSharp/-/blob/3.x/docs/linux-setup.md
 
 [install entity framework tools]: https://learn.microsoft.com/en-gb/ef/core/cli/dotnet#installing-the-tools
-
-[enity framework database providers]: https://learn.microsoft.com/en-us/ef/core/what-is-new/nuget-packages#database-providers
-
-[4]: https://github.com/ibram-reda/MovieQuotes/blob/c998380d594a228ee3aeaaeaae2c1e8d6ecedd36/Src/MovieQuotes.UI/Extensions/ServiceCollectionExtensions.cs#L34
-
-[5]: https://github.com/ibram-reda/MovieQuotes/blob/c998380d594a228ee3aeaaeaae2c1e8d6ecedd36/Src/MovieQuotes.Api/appsettings.json#L11

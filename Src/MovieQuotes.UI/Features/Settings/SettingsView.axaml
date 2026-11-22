@@ -58,6 +58,10 @@
                           Command="{Binding ChooseMoviesLibraryFolderCommand}" />
                     </Grid>
                </StackPanel>
+
+               <CheckBox IsChecked="{Binding Settings.Current.EnableMovieAutoDiscovery}"
+                         Content="Enable automatic movie discovery"
+                         FontSize="12"/>
                
                <StackPanel Spacing="4">
                   <TextBlock Text="Video cache folder" Classes="settings-label"/>
@@ -120,19 +124,37 @@
          <Border Classes="section-card" Padding="20">
             <StackPanel Spacing="12">
                <TextBlock Text="LLM Configuration" FontSize="16" FontWeight="SemiBold"/>
+               <CheckBox IsChecked="{Binding IsOllamaIntegrationEnabled}"
+                         Content="Enable Ollama integration"
+                         FontSize="12" />
 
-               <StackPanel Spacing="4">
-                  <TextBlock Text="Ollama API URL" Classes="settings-label"/>
-                  <TextBox Classes="settings-input"
-                           Text="{Binding Settings.Current.OllamaApiUrl}"
-                           PlaceholderText="Enter Ollama API URL"/>
-               </StackPanel>
+               <StackPanel Spacing="12" IsVisible="{Binding IsOllamaIntegrationEnabled}">
+                  <StackPanel Spacing="4">
+                     <TextBlock Text="Ollama API URL" Classes="settings-label"/>
+                     <TextBox Classes="settings-input"
+                              Text="{Binding Settings.Current.OllamaApiUrl}"
+                              PlaceholderText="Enter Ollama API URL"/>
+                  </StackPanel>
 
-               <StackPanel Spacing="4">
-                  <TextBlock Text="Ollama model name" Classes="settings-label"/>
-                  <TextBox Classes="settings-input"
-                           Text="{Binding Settings.Current.OllamaModelName}"
-                           PlaceholderText="Enter Ollama model name"/>
+                  <StackPanel Spacing="4">
+                     <TextBlock Text="Ollama model name" Classes="settings-label"/>
+                     <TextBox Classes="settings-input"
+                              Text="{Binding Settings.Current.OllamaModelName}"
+                              PlaceholderText="Enter Ollama model name"/>
+                  </StackPanel>
+
+                  <StackPanel Spacing="4">
+                     <TextBlock Text="AI cache folder" Classes="settings-label"/>
+                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Classes="settings-input"
+                                 Text="{Binding Settings.Current.AICacheDirectory}"
+                                 PlaceholderText="Select AI cache folder"/>
+                        <Button Grid.Column="1"
+                                Classes="folder-action"
+                                Content="Browse"
+                                Command="{Binding ChooseAICacheFolderCommand}"/>
+                     </Grid>
+                  </StackPanel>
                </StackPanel>
             </StackPanel>
          </Border>

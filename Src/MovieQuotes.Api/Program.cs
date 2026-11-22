@@ -44,7 +44,12 @@ builder.Services.AddSingleton<AppSettings>();
 
 builder.Services.AddSingleton<LLMService>(sp =>
  {
-     return new LLMService("", "");
+     return new LLMService(new LLMService.LLMSettings(
+         EnableOllamaIntegration: bool.TryParse(builder.Configuration["EnableOllamaIntegration"], out var enable) && enable,
+         OllamaApiUrl: builder.Configuration["OllamaApiUrl"] ?? string.Empty,
+         ModelName: builder.Configuration["OllamaModelName"] ?? string.Empty,
+         AICacheDirectory: builder.Configuration["AICacheDirectory"] ?? string.Empty
+     ), sp.GetRequiredService<ILogger<LLMService>>());
  });
 
 

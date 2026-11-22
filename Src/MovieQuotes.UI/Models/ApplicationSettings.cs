@@ -1,31 +1,38 @@
 using System;
 using System.IO;
+using CommunityToolkit.Mvvm.ComponentModel;
+using MovieQuotes.AI;
 using MovieQuotes.Application.Common.Models;
 
 namespace MovieQuotes.UI.Models;
 
 
-public sealed class ApplicationSettings 
+public sealed partial class ApplicationSettings : ObservableObject
 {
     // User preferences
-    public string MoviesLibraryPath { get; set; } = string.Empty;
-    public string VideoCacheFolderPath { get; set; } = string.Empty;
-    public int SubtitleFontSize { get; set; } = 24;
-    public bool IsDarkMode { get; set; } = true;
+    [ObservableProperty] string _MoviesLibraryPath = string.Empty;
+    [ObservableProperty] string _VideoCacheFolderPath = string.Empty;
+    [ObservableProperty] int _SubtitleFontSize = 24;
+    [ObservableProperty] bool _IsDarkMode = true;
+    [ObservableProperty] bool _EnableMovieAutoDiscovery = true;
 
-    public string AppDataFolderPath { get; set; } 
+    [ObservableProperty] string _AppDataFolderPath = string.Empty;
 
     // User-provided configuration
-    public string TmdbApiKey { get; set; } = string.Empty;
-    public string ConnectionString { get; set; } = string.Empty;
+    [ObservableProperty] string _TmdbApiKey = string.Empty;
+    [ObservableProperty] string _ConnectionString = string.Empty;
 
     // LLM Configuration
-    public string OllamaApiUrl { get; set; } = string.Empty;
-    public string OllamaModelName { get; set; } = string.Empty;
+    [ObservableProperty] bool _EnableOllamaIntegration = false;
+    [ObservableProperty] string _OllamaApiUrl = string.Empty;
+    [ObservableProperty] string _OllamaModelName = string.Empty;
+    [ObservableProperty] string _AICacheDirectory = string.Empty;
 
     public ApplicationSettings()
     {
         AppDataFolderPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MovieQuotes");
+        VideoCacheFolderPath = Path.Combine(AppDataFolderPath, "VideoCache");
+        ConnectionString = $"Data Source={Path.Combine(AppDataFolderPath, "MovieQuotes.db")}";
     }
 
     public AppSettings ToAppSettings()
@@ -34,9 +41,14 @@ public sealed class ApplicationSettings
         {
             TmdbApiKey = this.TmdbApiKey,
             ConnectionString = this.ConnectionString,
-            OllamaApiUrl = this.OllamaApiUrl,
-            OllamaModelName = this.OllamaModelName,
+            LLMSettings = new LLMService.LLMSettings(
+                EnableOllamaIntegration: this.EnableOllamaIntegration,
+                OllamaApiUrl: this.OllamaApiUrl,
+                ModelName: this.OllamaModelName,
+                AICacheDirectory: this.AICacheDirectory
+            ),
             VideoCashPath = this.VideoCacheFolderPath,
+            EnableOllamaIntegration = this.EnableOllamaIntegration
         };
     }
 }

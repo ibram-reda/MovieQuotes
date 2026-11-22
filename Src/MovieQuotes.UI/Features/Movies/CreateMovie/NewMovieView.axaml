@@ -24,12 +24,12 @@
       </Grid>
 
       <Grid ColumnDefinitions="*,10,150">
-        <TextBox Text="{Binding MovieSubtitlePath,Mode=TwoWay}"
-                 Watermark="Source Subtitle file path (.srt)"
+        <TextBox Text="{Binding BaseFolderDir,Mode=TwoWay}"
+                 Watermark="Base folder directory"
                  Padding="5"/>
         <Button Grid.Column="2"
-                Command="{Binding LoadSubtitleCommand}"
-                Content="Load Subtitle"/>        
+                Command="{Binding LoadBaseFolderCommand}"
+                Content="Load Base Folder"/>        
       </Grid>
 
       <Grid ColumnDefinitions="*,10,150">

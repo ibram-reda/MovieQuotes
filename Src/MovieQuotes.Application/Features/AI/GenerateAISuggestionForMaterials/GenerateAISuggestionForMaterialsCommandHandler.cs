@@ -7,11 +7,13 @@ public sealed class GenerateAISuggestionForMaterialsCommandHandler
 {
     private readonly IMovieQUnitOfWork unitOfWork;
     private readonly AppSettings appSettings;
+    private readonly LLMService llmService;
 
-    public GenerateAISuggestionForMaterialsCommandHandler(IMovieQUnitOfWork unitOfWork, AppSettings appSettings)
+    public GenerateAISuggestionForMaterialsCommandHandler(IMovieQUnitOfWork unitOfWork, AppSettings appSettings,LLMService llmService)
     {
         this.unitOfWork = unitOfWork;
         this.appSettings = appSettings;
+        this.llmService = llmService;
     }
 
     public async Task<OperationResult<bool>> Handle(GenerateAISuggestionForMaterialsCommand request, CancellationToken cancellationToken)
@@ -22,7 +24,6 @@ public sealed class GenerateAISuggestionForMaterialsCommandHandler
         {
             // Get Draft Study Materials without AI Tags
             var draftStudyMaterials = await this.unitOfWork.StudyMaterials.GetAllStudyMaterialsWithPhraseAsync(cancellationToken);
-            var llm = new LLMService(this.appSettings.OllamaApiUrl, this.appSettings.OllamaModelName);
             foreach (var st in draftStudyMaterials.Reverse<Domain.Models.StudyMaterial>())
             {
                 if (cancellationToken.IsCancellationRequested)
@@ -33,7 +34,7 @@ public sealed class GenerateAISuggestionForMaterialsCommandHandler
                 try
                 {
 
-                    var res = await llm.GenerateAISuggestionForStudyMaterial(st.Id, st.Phrase?.Text ?? "", st.Content ?? "", cancellationToken);
+                    var res = await llmService.GenerateAISuggestionForStudyMaterial(st.Id, st.Phrase?.Text ?? "", st.Content ?? "", cancellationToken);
                     if (res != null)
                     {
                         st.AddTag("AI");

@@ -1,0 +1,281 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MovieQuotes.UI.ViewModels"
+        x:Class="MovieQuotes.UI.Views.FirstRunSetupWindow"
+        x:DataType="vm:FirstRunSetupViewModel"
+        Title="Welcome to Movie Quotes"
+        Width="760"
+        MinWidth="600"
+        SizeToContent="Height"
+        MinHeight="560"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackgroundBrush}">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="36,28">
+    <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,24">
+      <StackPanel Spacing="3">
+        <TextBlock Text="MOVIE QUOTES"
+                   FontSize="13"
+                   FontWeight="Bold"
+                   LetterSpacing="1.2"
+                   Foreground="{DynamicResource PrimaryAccentBrush}" />
+        <TextBlock Text="Let's get your library ready"
+                   FontSize="14"
+                   Foreground="{DynamicResource SecondaryTextBrush}" />
+      </StackPanel>
+      <Border Grid.Column="1"
+              Padding="12,7"
+              CornerRadius="16"
+              Background="{DynamicResource CardBackgroundBrush}"
+              VerticalAlignment="Center">
+        <TextBlock Text="{Binding CurrentStepNumber, StringFormat='Step {0} of 4'}"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource SecondaryTextBrush}" />
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="1"
+            Padding="32"
+            CornerRadius="16"
+            Background="{DynamicResource CardBackgroundBrush}"
+            BorderBrush="{DynamicResource PrimaryAccentBrush}"
+            BorderThickness="1">
+      <Grid RowDefinitions="Auto,*">
+        <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="12" Margin="0,0,0,28">
+          <ProgressBar Grid.ColumnSpan="4"
+                       Minimum="0"
+                       Maximum="4"
+                       Value="{Binding CurrentStepNumber}"
+                       Height="5"
+                       VerticalAlignment="Top" />
+          <TextBlock Text="Welcome"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource SecondaryTextBrush}"
+                     Margin="0,12,0,0" />
+          <TextBlock Grid.Column="1"
+                     Text="Movie folder"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource SecondaryTextBrush}"
+                     Margin="0,12,0,0" />
+          <TextBlock Grid.Column="2"
+                     Text="Data location"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource SecondaryTextBrush}"
+                     Margin="0,12,0,0" />
+          <TextBlock Grid.Column="3"
+                     Text="TMDb key"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{DynamicResource SecondaryTextBrush}"
+                     Margin="0,12,0,0" />
+        </Grid>
+
+        <Grid Grid.Row="1" RowDefinitions="*,Auto">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="20">
+              <StackPanel IsVisible="{Binding IsWelcomeStep}" Spacing="18">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Welcome to Movie Quotes"
+                             FontSize="30"
+                             FontWeight="Bold"
+                             TextWrapping="Wrap" />
+                  <TextBlock Text="Where Movies Teach You to Speak. Discover, Learn, and Enjoy!"
+                             FontSize="18"
+                             Foreground="{DynamicResource SecondaryTextBrush}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Text="A couple of quick steps and you’ll be ready to start your journey. Choose where your movies live and where to store your app data."
+                           FontSize="15"
+                           LineHeight="23"
+                           TextWrapping="Wrap"
+                           MaxWidth="560" />
+                <Border Padding="16"
+                        CornerRadius="10"
+                        Background="{DynamicResource AppBackgroundBrush}">
+                  <StackPanel Spacing="5">
+                    <TextBlock Text="What you’ll need"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="A folder containing your movies. Your database will be created locally on this device."
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+
+              <StackPanel IsVisible="{Binding IsMoviesLibraryStep}" Spacing="20">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Where are your movies?"
+                             FontSize="28"
+                             FontWeight="Bold"
+                             TextWrapping="Wrap" />
+                  <TextBlock Text="Choose the folder Movie Quotes should use to find your collection."
+                             FontSize="15"
+                             Foreground="{DynamicResource SecondaryTextBrush}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Spacing="8">
+                  <TextBlock Text="Movies folder" FontWeight="SemiBold" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <TextBox Text="{Binding MoviesLibraryPath}"
+                             PlaceholderText="Choose a folder"
+                             MinHeight="42"
+                             VerticalContentAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Content="Browse…"
+                            Command="{Binding ChooseMoviesLibraryFolderCommand}"
+                            Classes="secondary-action"
+                            MinHeight="42" />
+                  </Grid>
+                  <TextBlock Text="Select the folder that contains your movie files. You can change this later in settings."
+                             FontSize="12"
+                             Foreground="{DynamicResource SecondaryTextBrush}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+
+              <StackPanel IsVisible="{Binding IsAppDataStep}" Spacing="20">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Choose your data location"
+                             FontSize="28"
+                             FontWeight="Bold"
+                             TextWrapping="Wrap" />
+                  <TextBlock Text="Choose where Movie Quotes should store its local app data."
+                             FontSize="15"
+                             Foreground="{DynamicResource SecondaryTextBrush}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Spacing="8">
+                  <TextBlock Text="App data folder" FontWeight="SemiBold" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <TextBox Text="{Binding AppDataFolderPath}"
+                             PlaceholderText="Choose a folder for app data"
+                             MinHeight="42"
+                             VerticalContentAlignment="Center" />
+                    <Button Grid.Column="1"
+                            Content="Browse…"
+                            Command="{Binding ChooseAppDataFolderCommand}"
+                            Classes="secondary-action"
+                            MinHeight="42" />
+                  </Grid>
+                  <TextBlock Text="Your database and video cache will be kept in this folder. You can choose an existing folder or enter a new absolute path."
+                             FontSize="12"
+                             Foreground="{DynamicResource SecondaryTextBrush}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <Border Padding="14"
+                        CornerRadius="10"
+                        Background="{DynamicResource AppBackgroundBrush}">
+                  <TextBlock Text="Make sure this location has enough free space and is available whenever you use the app."
+                             FontSize="13"
+                             Foreground="{DynamicResource SecondaryTextBrush}"
+                             TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+
+              <StackPanel IsVisible="{Binding IsTmdbApiKeyStep}" Spacing="20">
+                <StackPanel Spacing="10">
+                  <TextBlock Text="Connect movie details"
+                             FontSize="28"
+                             FontWeight="Bold"
+                             TextWrapping="Wrap" />
+                  <TextBlock Text="Add a TMDb API key to fetch movie details using IMDb IDs."
+                             FontSize="15"
+                             Foreground="{DynamicResource SecondaryTextBrush}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Spacing="8">
+                  <TextBlock Text="TMDb API key (optional)" FontWeight="SemiBold" />
+                  <TextBox Text="{Binding TmdbApiKey}"
+                           PasswordChar="*"
+                           MinHeight="42"
+                           MaxWidth="520"
+                           HorizontalAlignment="Stretch"
+                           VerticalContentAlignment="Center" />
+                  <TextBlock Text="You can leave this blank and add a key later in Settings. Your key is saved in your local app settings."
+                             FontSize="12"
+                             Foreground="{DynamicResource SecondaryTextBrush}"
+                             TextWrapping="Wrap" />
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+
+          <StackPanel Grid.Row="1" Spacing="12" Margin="0,20,0,0">
+            <Border IsVisible="{Binding HasError}"
+                    Padding="12"
+                    CornerRadius="8"
+                    Background="{DynamicResource AppBackgroundBrush}">
+              <TextBlock Text="{Binding ErrorMessage}"
+                         Foreground="{DynamicResource ErrorRedBrush}"
+                         TextWrapping="Wrap" />
+            </Border>
+            <StackPanel IsVisible="{Binding IsSaving}"
+                        Orientation="Horizontal"
+                        Spacing="10">
+              <ProgressBar IsIndeterminate="True"
+                           Width="28"
+                           Height="4"
+                           VerticalAlignment="Center" />
+              <TextBlock Text="Saving your settings…"
+                         FontSize="12"
+                         Foreground="{DynamicResource SecondaryTextBrush}"
+                         VerticalAlignment="Center" />
+            </StackPanel>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <Button Content="Back"
+                      Command="{Binding BackCommand}"
+                      IsVisible="{Binding !IsWelcomeStep}"
+                      IsEnabled="{Binding !IsSaving}"
+                      Classes="secondary-action"
+                      MinHeight="42"
+                      MinWidth="100" />
+              <Button Grid.Column="2"
+                      Content="Get started"
+                      Command="{Binding NextCommand}"
+                      IsVisible="{Binding IsWelcomeStep}"
+                      IsEnabled="{Binding !IsSaving}"
+                      Classes="primary-action"
+                      MinHeight="42"
+                      MinWidth="140" />
+              <Button Grid.Column="2"
+                      Content="Continue"
+                      Command="{Binding NextCommand}"
+                      IsVisible="{Binding IsMoviesLibraryStep}"
+                      IsEnabled="{Binding !IsSaving}"
+                      Classes="primary-action"
+                      MinHeight="42"
+                      MinWidth="120" />
+              <Button Grid.Column="2"
+                      Content="Continue"
+                      Command="{Binding NextCommand}"
+                      IsVisible="{Binding IsAppDataStep}"
+                      IsEnabled="{Binding !IsSaving}"
+                      Classes="primary-action"
+                      MinHeight="42"
+                      MinWidth="120" />
+              <Button Grid.Column="2"
+                      Content="Save and start"
+                      Command="{Binding SaveCommand}"
+                      IsVisible="{Binding IsTmdbApiKeyStep}"
+                      IsEnabled="{Binding !IsSaving}"
+                      Classes="primary-action"
+                      MinHeight="42"
+                      MinWidth="150" />
+            </Grid>
+          </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+
+    <TextBlock Grid.Row="2"
+               Text="You can update these settings anytime."
+               Margin="0,16,0,0"
+               HorizontalAlignment="Center"
+               FontSize="12"
+               Foreground="{DynamicResource SecondaryTextBrush}" />
+  </Grid>
+</Window>
