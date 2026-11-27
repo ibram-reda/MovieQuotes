@@ -16,7 +16,8 @@ ffmpeg -version
 [install .Net] in your system
 #### linux
 ```bash
-sudo apt-get update && \
+sudo add-apt-repository ppa:dotnet/backports && \
+  sudo apt-get update && \
   sudo apt-get install -y dotnet-sdk-10.0
 ```
 #### windows
@@ -25,12 +26,6 @@ download the exe setup and follow the steps
 check if every thing is fine
 ```bash
 dotnet --list-sdks
-```
-
-### (optional) install dotnet tools
-this app use entity framework to work with database so we need to [install entity framework tools] 
-```bash
-dotnet tool install --global dotnet-ef
 ```
 
 ### 3. run the application

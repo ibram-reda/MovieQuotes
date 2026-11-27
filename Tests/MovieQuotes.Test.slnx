@@ -1,0 +1,22 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Src/">
+    <Project Path="../Src/MovieQuotes.AI/MovieQuotes.AI.csproj" />
+    <Project Path="../Src/MovieQuotes.Application/MovieQuotes.Application.csproj" />
+    <Project Path="../Src/MovieQuotes.Domain/MovieQuotes.Domain.csproj" />
+    <Project Path="../Src/MovieQuotes.Infrastructure/MovieQuotes.Infrastructure.csproj" />
+    <Project Path="../Src/MovieQuotes.Subtitles/MovieQuotes.Subtitles.csproj" />
+    <Project Path="../Src/MovieQuotes.UI/MovieQuotes.UI.csproj" />
+  </Folder> 
+  <Folder Name="/Tests/">
+    <Project Path="MovieQuotes.Application.Tests/MovieQuotes.Application.Tests.csproj" />
+    <Project Path="MovieQuotes.Domain.Tests/MovieQuotes.Domain.Tests.csproj" />
+    <Project Path="MovieQuotes.UI.Tests/MovieQuotes.UI.Tests.csproj" />
+    <Project Path="MovieQuotes.Infrastructure.Tests/MovieQuotes.Infrastructure.Tests.csproj" />
+    <Project Path="MovieQuotes.Subtitles.Tests/MovieQuotes.Subtitles.Tests.csproj" />
+  </Folder>
+</Solution>

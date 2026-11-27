@@ -1,0 +1,14 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="MovieQuotes.AI/MovieQuotes.AI.csproj" />
+  <Project Path="MovieQuotes.Api/MovieQuotes.Api.csproj" />
+  <Project Path="MovieQuotes.Application/MovieQuotes.Application.csproj" />
+  <Project Path="MovieQuotes.Domain/MovieQuotes.Domain.csproj" />
+  <Project Path="MovieQuotes.Infrastructure/MovieQuotes.Infrastructure.csproj" />
+  <Project Path="MovieQuotes.Subtitles/MovieQuotes.Subtitles.csproj" />
+  <Project Path="MovieQuotes.UI/MovieQuotes.UI.csproj" />
+</Solution>
