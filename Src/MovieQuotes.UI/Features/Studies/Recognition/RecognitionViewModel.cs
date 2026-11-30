@@ -2,8 +2,6 @@ namespace MovieQuotes.UI.Features.Study;
 
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -22,39 +20,36 @@ public partial class RecognitionViewModel : PageViewModelBase
     private StudyPhrase? currentPhrase;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisplayCardIndex))]
     private int currentPhraseIndex = 0;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisplayCardIndex))]
     private int totalPhrases = 0;
 
-    [ObservableProperty]
-    private bool isAnswerVisible = false;
+    public int DisplayCardIndex => Math.Min(CurrentPhraseIndex + 1, TotalPhrases);
 
     [ObservableProperty]
-    private bool isAnswerCorrect = false;
+    private bool detailsRevealed;
 
     [ObservableProperty]
-    private bool hasAnswered = false;
-
-    [ObservableProperty]
-    private string? selectedAnswer;
+    private bool isVideoVisible;
 
     [ObservableProperty]
     private string? errorMessage;
 
-    private readonly MediaService mediaService;
     private readonly GetStudiesQueryHandler getStudiesHandler;
     private readonly UpdateStudyProgressCommandHandler updateStudyProgressHandler;
+    private readonly MediaService mediaService;
 
-    public ObservableCollection<string> AnswerOptions { get; } = new();
-
-    private ObservableCollection<StudyPhrase> phrases = new();
-    private int answeredCount = 0;
-    private int correctCount = 0;
+    private readonly List<StudyPhrase> phrases = new();
+    private int reviewedCount = 0;
+    public LibVLCSharp.Shared.MediaPlayer? MainMediaPlayer => mediaService?.VideoPlayer;
 
     [Obsolete("For design-time use only")]
     public RecognitionViewModel() : base()
     {
+        mediaService = null!;
         if (!Design.IsDesignMode)
             throw new Exception("this is allowed in designMode only");
     }
@@ -66,9 +61,9 @@ public partial class RecognitionViewModel : PageViewModelBase
         MediaService mediaService)
         : base(navigationService)
     {
-        this.mediaService = mediaService;
         this.getStudiesHandler = getStudiesHandler;
         this.updateStudyProgressHandler = updateStudyProgressHandler;
+        this.mediaService = mediaService;
     }
 
     public async override Task InitAsync(object? parameter = null)
@@ -84,13 +79,10 @@ public partial class RecognitionViewModel : PageViewModelBase
             IsBusy = true;
             ErrorMessage = null;
             phrases.Clear();
-            AnswerOptions.Clear();
             CurrentPhraseIndex = 0;
-            answeredCount = 0;
-            correctCount = 0;
-            HasAnswered = false;
-            IsAnswerVisible = false;
-            SelectedAnswer = null;
+            reviewedCount = 0;
+            DetailsRevealed = false;
+            StopPhraseVideo();
 
             var query = new GetStudiesQuery(StudyType.Recognition);
             var result = await getStudiesHandler.Handle(query, CancellationToken.None);
@@ -137,79 +129,71 @@ public partial class RecognitionViewModel : PageViewModelBase
     {
         if (CurrentPhraseIndex < phrases.Count)
         {
+            StopPhraseVideo();
             CurrentPhrase = phrases[CurrentPhraseIndex];
-            PopulateAnswerOptions();
-            HasAnswered = false;
-            IsAnswerVisible = false;
-            SelectedAnswer = null;
-        }
-    }
-
-    private void PopulateAnswerOptions()
-    {
-        AnswerOptions.Clear();
-
-        if (CurrentPhrase == null)
-            return;
-
-        var correctAnswer = CurrentPhrase.Content ?? string.Empty;
-
-        // Get up to 3 random incorrect options from other phrases
-        var incorrectOptions = new List<string>();
-        var shuffledPhrases = new List<StudyPhrase>(phrases);
-
-        // Shuffle and select incorrect answers
-        Random random = new Random();
-        for (int i = 0; i < shuffledPhrases.Count && incorrectOptions.Count < 3; i++)
-        {
-            int randomIndex = random.Next(shuffledPhrases.Count);
-            var phrase = shuffledPhrases[randomIndex];
-
-            if (phrase.Content != correctAnswer && !incorrectOptions.Contains(phrase.Content ?? string.Empty))
-            {
-                incorrectOptions.Add(phrase.Content ?? string.Empty);
-            }
-        }
-
-        // Combine options
-        var allOptions = new List<string> { correctAnswer };
-        allOptions.AddRange(incorrectOptions.Take(3));
-
-        // Shuffle options
-        for (int i = allOptions.Count - 1; i > 0; i--)
-        {
-            int randomIndex = random.Next(i + 1);
-            var temp = allOptions[i];
-            allOptions[i] = allOptions[randomIndex];
-            allOptions[randomIndex] = temp;
-        }
-
-        // Populate observable collection
-        foreach (var option in allOptions)
-        {
-            AnswerOptions.Add(option);
+            DetailsRevealed = false;
         }
     }
 
     [RelayCommand]
-    private void SelectAnswer(string? answer)
+    private void RevealDetails()
     {
-        if (string.IsNullOrEmpty(answer) || CurrentPhrase == null || HasAnswered)
+        if (CurrentPhrase is not null)
+            DetailsRevealed = true;
+    }
+
+    [RelayCommand]
+    private void ShowPhraseVideo()
+    {
+        var videoPath = CurrentPhrase?.MoviePhrase?.VideoPath;
+        if (!DetailsRevealed || string.IsNullOrWhiteSpace(videoPath))
+        {
+            ErrorMessage = "No video is available for this phrase.";
+            return;
+        }
+
+        try
+        {
+            mediaService.PlayVideo(videoPath);
+            IsVideoVisible = true;
+            ErrorMessage = null;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not play the phrase video: {ex.Message}";
+            ErrorMessages.Add(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void TogglePhraseVideoPlayback()
+    {
+        if (!IsVideoVisible)
             return;
 
-        SelectedAnswer = answer;
-        IsAnswerCorrect = answer == CurrentPhrase.Content;
-        IsAnswerVisible = true;
-        HasAnswered = true;
-
-        
-        if (IsAnswerCorrect)
+        var player = mediaService.VideoPlayer;
+        if (player.State == LibVLCSharp.Shared.VLCState.Ended)
         {
-           correctCount++;
-           this.mediaService?.PlayCorrectAnswerSound();
+            player.Stop();
+            player.Play();
+        }
+        else if (player.IsPlaying)
+        {
+            player.Pause();
         }
         else
-           this.mediaService?.PlayWrongAnswerSound();
+        {
+            player.Play();
+        }
+    }
+
+    private void StopPhraseVideo()
+    {
+        if (!IsVideoVisible)
+            return;
+
+        mediaService.VideoPlayer.Stop();
+        IsVideoVisible = false;
     }
 
     [RelayCommand]
@@ -238,7 +222,7 @@ public partial class RecognitionViewModel : PageViewModelBase
 
     private async Task ReviewCurrentPhraseAsync(ReviewQuality reviewQuality)
     {
-        if (CurrentPhrase is null || !HasAnswered || IsBusy)
+        if (CurrentPhrase is null || !DetailsRevealed || IsBusy)
             return;
 
         try
@@ -260,9 +244,7 @@ public partial class RecognitionViewModel : PageViewModelBase
                 }
             }
 
-            answeredCount++;
-            if (reviewQuality >= ReviewQuality.Correct)
-                correctCount++;
+            reviewedCount++;
 
             if (CurrentPhraseIndex < TotalPhrases - 1)
             {
@@ -271,8 +253,9 @@ public partial class RecognitionViewModel : PageViewModelBase
             }
             else
             {
+                StopPhraseVideo();
                 CurrentPhrase = null;
-                ErrorMessage = $"Study session complete! You got {correctCount} out of {answeredCount} correct ({(double)correctCount / answeredCount * 100:F1}%)";
+                ErrorMessage = $"Study session complete! You reviewed {reviewedCount} cards.";
             }
         }
         catch (Exception ex)

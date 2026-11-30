@@ -19,6 +19,7 @@ public class StudyPhrase
     /// what is the English Definition of the content part.
     /// </summary>
     public string? Definition { get; set; }
+    public string? ContentArabicTranslation { get; set; }
     public string Examples { get; set; } = string.Empty;
 
     public string Synonyms { get; set; } = string.Empty;

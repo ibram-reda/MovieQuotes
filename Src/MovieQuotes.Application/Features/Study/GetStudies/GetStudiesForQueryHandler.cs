@@ -46,6 +46,7 @@ public class GetStudiesQueryHandler
                               ProgressId = progress.Id,
                               StudyType = progress.Card.StudyMaterial.PartOfSpeech, 
                               Content = progress.Card.StudyMaterial.Content,
+                              ContentArabicTranslation = progress.Card.StudyMaterial.ContentArabicTranslation,
                               Origin = progress.Card.StudyMaterial.Origin,
                               Definition = progress.Card.StudyMaterial.Definition,
                               Synonyms = progress.Card.StudyMaterial.Synonyms,

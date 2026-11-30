@@ -2,12 +2,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:vm="using:MovieQuotes.UI.Features.Study"
+             xmlns:vlc="using:LibVLCSharp.Avalonia"
              x:DataType="vm:RecognitionViewModel"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="800"
              x:Name="root"
              x:Class="MovieQuotes.UI.Features.Study.RecognitionView"
-             Loaded="UserControl_Loaded">
+             Loaded="UserControl_Loaded"
+             Unloaded="UserControl_Unloaded"
+             KeyDown="UserControl_KeyDown"
+             Focusable="True">
 
     <UserControl.Styles>
         <Style Selector="Button">
@@ -25,45 +29,19 @@
             <Setter Property="Opacity" Value="0.88"/>
         </Style>
 
-        <Style Selector="Button.AnswerOption">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryAccentBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="{StaticResource StandardCornerRadius}"/>
-            <Setter Property="Padding" Value="16,14"/>
-            <Setter Property="MinHeight" Value="56"/>
-            <Setter Property="HorizontalContentAlignment" Value="Center"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="TextBlock.TextWrapping" Value="Wrap"/>
-            <Setter Property="Transitions">
-                <Transitions>
-                    <BrushTransition Property="Background" Duration="0:0:0.15"/>
-                    <BrushTransition Property="BorderBrush" Duration="0:0:0.15"/>
-                </Transitions>
-            </Setter>
-        </Style>
-
-        <Style Selector="Button.AnswerOption:pointerover">
-            <Setter Property="Background" Value="{DynamicResource ActiveAccentPurpleColor}"/>
-            <Setter Property="Foreground" Value="White"/>
-        </Style>
-
-        <Style Selector="Button.AnswerOption.Correct">
-            <Setter Property="Background" Value="{DynamicResource CorrectGreenBrush}"/>
-            <Setter Property="Foreground" Value="White"/>
-        </Style>
-
-        <Style Selector="Button.AnswerOption.Incorrect">
-            <Setter Property="Background" Value="{DynamicResource ErrorRedBrush}"/>
-            <Setter Property="Foreground" Value="White"/>
-        </Style>
-
         <Style Selector="Button.ReviewOption">
             <Setter Property="Foreground" Value="White"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="MinHeight" Value="48"/>
             <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="TextBlock.TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <Style Selector="Button.ReviewOption:focus">
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBackgroundBrush}"/>
+            <Setter Property="BorderThickness" Value="3"/>
         </Style>
 
         <Style Selector="Button.ReviewOption.Again">
@@ -81,51 +59,60 @@
         <Style Selector="Button.ReviewOption.Perfect">
             <Setter Property="Background" Value="{DynamicResource ProgressStrongColor}"/>
         </Style>
+
+        <Style Selector="StackPanel.stretched">
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style Selector="StackPanel.centered">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
     </UserControl.Styles>
 
     <!-- Main Layout -->
-    <Grid RowDefinitions="Auto, Auto, *" Margin="24,20">
+    <Grid RowDefinitions="Auto, Auto, Auto, *" Margin="24,16">
 
         <!-- Header -->
-        <Grid Grid.Row="0" ColumnDefinitions="Auto, *, Auto, Auto" Margin="0,0,0,16">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
                 <PathIcon Data="{StaticResource lightbulb_regular}" FontSize="22" 
                          Foreground="{DynamicResource PrimaryAccentBrush}" VerticalAlignment="Center" />
-                <StackPanel Spacing="2">
+                <StackPanel Spacing="4">
                     <TextBlock Text="Recognition" FontSize="22" FontWeight="Bold"/>
-                    <TextBlock Text="Choose the phrase that matches the meaning" FontSize="12"
-                               Foreground="{DynamicResource SecondaryTextBrush}"/>
+                    <TextBlock Text="Up: details, then video | Space: play/pause/replay | Numpad 0-3: review" FontSize="12"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               TextWrapping="Wrap"/>
                 </StackPanel>
             </StackPanel>
 
-            <!-- Card Counter -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <TextBlock Text="{Binding CurrentPhraseIndex, StringFormat='Card {0} / '}" 
-                          Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
-                <TextBlock Text="{Binding TotalPhrases}" 
-                          Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
-            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DisplayCardIndex, StringFormat='Card {0} of'}"
+                              Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                    <TextBlock Text="{Binding TotalPhrases}"
+                              Foreground="{DynamicResource SecondaryTextBrush}" FontSize="12"/>
+                </StackPanel>
 
-            <!-- Restart Button -->
-            <Button Grid.Column="3" 
-                   Command="{Binding RestartCommand}"
-                   IsEnabled="{Binding !IsBusy}"
-                   ToolTip.Tip="Restart">
-                <PathIcon Data="{StaticResource arrow_sync_regular}" FontSize="16"/>
-            </Button>
+                <Button Command="{Binding RestartCommand}"
+                        IsEnabled="{Binding !IsBusy}"
+                        MinWidth="44"
+                        MinHeight="44"
+                        ToolTip.Tip="Restart study">
+                    <PathIcon Data="{StaticResource arrow_sync_regular}" FontSize="16"/>
+                </Button>
+            </StackPanel>
         </Grid>
 
         <!-- Progress Bar -->
-        <ProgressBar Grid.Row="1" 
-                    Value="{Binding CurrentPhraseIndex}" 
-                    Maximum="{Binding TotalPhrases}"
-                Height="6"
-                Foreground="{DynamicResource PrimaryAccentBrush}"
-                Background="{DynamicResource ProgressBackgroundColor}"
-                Margin="0,0,0,20"/>
+        <ProgressBar Grid.Row="1"
+                     Value="{Binding DisplayCardIndex}"
+                     Maximum="{Binding TotalPhrases}"
+                     Height="6"
+                     Foreground="{DynamicResource PrimaryAccentBrush}"
+                     Background="{DynamicResource ProgressBackgroundColor}"
+                     Margin="0,0,0,16"/>
 
         <!-- Error Message -->
-        <TextBlock Grid.Row="2" 
+        <TextBlock Grid.Row="2"
                   Text="{Binding ErrorMessage}"
                   Foreground="{DynamicResource ErrorRedBrush}"
                   IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -133,8 +120,10 @@
                   Margin="0,0,0,16"/>
 
         <!-- Content -->
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
-            <StackPanel Spacing="16" MaxWidth="760" HorizontalAlignment="Center">
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+            <StackPanel Spacing="16"
+                        Classes.stretched="{Binding IsVideoVisible}"
+                        Classes.centered="{Binding !IsVideoVisible}">
 
                 <!-- Loading Indicator -->
                 <StackPanel IsVisible="{Binding IsBusy}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
@@ -144,123 +133,144 @@
                               TextAlignment="Center"/>
                 </StackPanel>
 
-                <!-- Recognition Exercise Card -->
+                <!-- Recognition Card -->
                 <Border IsVisible="{Binding CurrentPhrase}" 
                               Background="{DynamicResource CardBackgroundBrush}" 
                               CornerRadius="{StaticResource StandardCornerRadius}" 
-                              Padding="28"
+                              Padding="24"
                        BorderThickness="1"
                               BorderBrush="{DynamicResource PrimaryAccentBrush}">
-                          <StackPanel Spacing="20">
+                    <Grid x:Name="CardLayout"
+                          ColumnDefinitions="*,0"
+                          RowDefinitions="Auto,Auto,Auto"
+                          ColumnSpacing="16"
+                          RowSpacing="16"
+                          SizeChanged="CardLayout_SizeChanged">
 
-                        <!-- Question/Phrase Section -->
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="SELECT THE CORRECT CHOICE" 
+                        <!-- Card Front -->
+                        <StackPanel x:Name="CardDetails" Grid.Row="0" Grid.Column="0" Spacing="16">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="CONTENT"
                                       Foreground="{DynamicResource PrimaryAccentBrush}" 
                                       FontSize="12" 
                                       LetterSpacing="0.5" 
                                       FontWeight="Medium"/>
-                            <TextBlock Text="{Binding CurrentPhrase.Definition}" 
+                                <TextBlock Text="{Binding CurrentPhrase.Content}"
                                       FontSize="22" 
                                       FontWeight="SemiBold"
                                       TextWrapping="Wrap"
                                       Foreground="{DynamicResource PrimaryTextColor}"/>
-                            <TextBlock Text="{Binding CurrentPhrase.StudyType}" 
+                                <TextBlock Text="WORD TYPE"
+                                      Foreground="{DynamicResource PrimaryAccentBrush}"
+                                      FontSize="12"
+                                      LetterSpacing="0.5"
+                                      FontWeight="Medium"
+                                      Margin="0,8,0,0"/>
+                                <TextBlock Text="{Binding CurrentPhrase.StudyType}"
                                       FontSize="14" 
                                       TextWrapping="Wrap"
                                       Foreground="{DynamicResource SecondaryTextBrush}"/>
-                        </StackPanel>
-
-                        <!-- Answer Options -->
-                        <StackPanel Spacing="10">
-                            <ItemsControl ItemsSource="{Binding AnswerOptions}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button Classes="AnswerOption"
-                                               Content="{Binding .}"
-                                               Command="{Binding #root.DataContext.SelectAnswerCommand, FallbackValue={x:Null}}"
-                                               CommandParameter="{Binding .}"/>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-
-                        <Grid IsVisible="{Binding HasAnswered}">
-
-                            <!-- Feedback Section - Correct Answer -->
-                            <Border Background="{DynamicResource CardBackgroundBrush}" IsVisible="{Binding IsAnswerCorrect}"
-                            BorderBrush="{DynamicResource CorrectGreenBrush}" BorderThickness="1"
-                            CornerRadius="{StaticResource StandardCornerRadius}"
-                            Padding="16"
-                            Margin="0,12,0,0">
-                            <StackPanel Spacing="12" >
-                                <TextBlock Text="Correct answer"
-                                FontSize="16"
-                                FontWeight="SemiBold"
-                                Foreground="{DynamicResource CorrectGreenBrush}"/>
-                                <TextBlock Text="{Binding CurrentPhrase.MoviePhrase.PhraseText}"
-                                FontSize="18"
-                                FontWeight="SemiBold"
-                                TextWrapping="Wrap"
-                                Foreground="{DynamicResource PrimaryTextBrush}"/>
-                                <TextBlock Text="{Binding CurrentPhrase.Examples}"
-                                FontSize="12"
-                                TextWrapping="Wrap"
-                                Foreground="{DynamicResource SecondaryTextBrush}"/>
                             </StackPanel>
-                            
-                            
-                        </Border>
-                        
-                        <!-- Feedback Section - Incorrect Answer -->
-                        <Border Background="{DynamicResource CardBackgroundBrush}" IsVisible="{Binding !IsAnswerCorrect}"
-                        BorderBrush="{DynamicResource ErrorRedBrush}" BorderThickness="1"
-                        CornerRadius="{StaticResource StandardCornerRadius}"
-                        Padding="16"
-                        Margin="0,12,0,0">
-                        <StackPanel Spacing="12">
-                            <TextBlock Text="Not quite"
-                            FontSize="16"
-                            FontWeight="SemiBold"
-                            Foreground="{DynamicResource ErrorRedBrush}"/>
-                            <TextBlock Text="{Binding CurrentPhrase.MoviePhrase.PhraseText}"
-                            FontSize="18"
-                            FontWeight="SemiBold"
-                            TextWrapping="Wrap"
-                            Foreground="{DynamicResource PrimaryTextBrush}"/>
-                            <TextBlock Text="{Binding CurrentPhrase.Examples}"
-                            FontSize="12"
-                            TextWrapping="Wrap"
-                            Foreground="{DynamicResource SecondaryTextBrush}"/>
+
+                            <!-- Card Back -->
+                            <StackPanel IsVisible="{Binding DetailsRevealed}" Spacing="16">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="DEFINITION"
+                                          Foreground="{DynamicResource PrimaryAccentBrush}"
+                                          FontSize="12"
+                                          LetterSpacing="0.5"
+                                          FontWeight="Medium"/>
+                                    <TextBlock Text="{Binding CurrentPhrase.Definition}"
+                                          FontSize="16"
+                                          TextWrapping="Wrap"
+                                          Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                </StackPanel>
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="MEANING"
+                                          Foreground="{DynamicResource PrimaryAccentBrush}"
+                                          FontSize="12"
+                                          LetterSpacing="0.5"
+                                          FontWeight="Medium"/>
+                                    <TextBlock Text="{Binding CurrentPhrase.ContentArabicTranslation}"
+                                          FontSize="16"
+                                          TextWrapping="Wrap"
+                                          FlowDirection="RightToLeft"
+                                          Foreground="{DynamicResource PrimaryTextBrush}"/>
+                                </StackPanel>
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="EXAMPLES"
+                                          Foreground="{DynamicResource PrimaryAccentBrush}"
+                                          FontSize="12"
+                                          LetterSpacing="0.5"
+                                          FontWeight="Medium"/>
+                                    <TextBlock Text="{Binding CurrentPhrase.Examples}"
+                                          FontSize="14"
+                                          TextWrapping="Wrap"
+                                          Foreground="{DynamicResource SecondaryTextBrush}"/>
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
-                    </Border>
-                    
-                </Grid>
+
+                        <Border x:Name="PhraseVideoContainer"
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                IsVisible="{Binding IsVideoVisible}"
+                                Height="396"
+                                Background="Black"
+                                CornerRadius="{StaticResource StandardCornerRadius}">
+                            <Grid RowDefinitions="*,auto">
+                                <vlc:VideoView MediaPlayer="{Binding MainMediaPlayer}"
+                                Focusable="False"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Stretch"/>
+                                <SubtitleControl Grid.Row="1" Text="{Binding CurrentPhrase.MoviePhrase.PhraseText}"
+                                                            TextAlignment="Center"
+                                                            VerticalAlignment="Bottom"
+                                                            Margin="0,0,0,20"
+                                                            FontSize="20"
+                                                            Foreground="Yellow"/>
+                            </Grid>
+                        </Border>
+
                         <!-- Review buttons -->
-                        <Grid IsVisible="{Binding HasAnswered}" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+                        <Grid x:Name="ReviewOptionsGrid"
+                              Grid.Row="2"
+                              Grid.Column="0"
+                              Grid.ColumnSpan="2"
+                              IsVisible="{Binding DetailsRevealed}"
+                              ColumnDefinitions="*,*,*,*"
+                              ColumnSpacing="8">
                             <Button Grid.Column="0"
+                                x:Name="ReviewAgainButton"
                                 Classes="ReviewOption Again"
+                                Click="ReviewOption_Click"
                                 Command="{Binding ReviewAgainCommand}"
                                 IsEnabled="{Binding !IsBusy}"
-                                Content="Again"/>
+                                Content="Again (0)"/>
                             <Button Grid.Column="1"
+                                x:Name="ReviewHardButton"
                                 Classes="ReviewOption Hard"
+                                Click="ReviewOption_Click"
                                 Command="{Binding ReviewHardCommand}"
                                 IsEnabled="{Binding !IsBusy}"
-                                Content="Hard"/>
+                                Content="Hard (1)"/>
                             <Button Grid.Column="2"
+                                x:Name="ReviewGoodButton"
                                 Classes="ReviewOption Good"
+                                Click="ReviewOption_Click"
                                 Command="{Binding ReviewGoodCommand}"
                                 IsEnabled="{Binding !IsBusy}"
-                                Content="Good"/>
+                                Content="Good (2)"/>
                             <Button Grid.Column="3"
+                                x:Name="ReviewPerfectButton"
                                 Classes="ReviewOption Perfect"
+                                Click="ReviewOption_Click"
                                 Command="{Binding ReviewPerfectCommand}"
                                 IsEnabled="{Binding !IsBusy}"
-                                Content="Perfect"/>
+                                Content="Perfect (3)"/>
                         </Grid>
 
-                    </StackPanel>
+                    </Grid>
                 </Border>
 
             </StackPanel>
