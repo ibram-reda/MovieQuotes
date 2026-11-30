@@ -33,7 +33,7 @@ namespace MovieQuotes.UI
             }
 
             Log.Logger = new LoggerConfiguration()
-                .MinimumLevel.Debug()
+                .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Information)
                 .WriteTo.File(Path.Combine(logDir, "MovieQ-.log"),
                     rollingInterval: RollingInterval.Day,
                     retainedFileCountLimit: 7,

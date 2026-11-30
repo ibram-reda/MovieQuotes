@@ -21,6 +21,7 @@ using MovieQuotes.Application.Common.Models;
 using MovieQuotes.AI;
 using MovieQuotes.Application.Features.Movies.Jobs;
 using Microsoft.Extensions.Logging;
+using Serilog;
 
 public static class ServiceCollectionExtensions
 {
@@ -49,8 +50,11 @@ public static class ServiceCollectionExtensions
         Services.AddScoped<IMovieQUnitOfWork, MovieQUnitOfWork>();
         Services.AddScoped<IStudySessionRepository, StudySessionRepository>();
 
-        Services.AddLogging();
-
+        Services.AddLogging(loggingBuilder =>
+            {
+                loggingBuilder.ClearProviders();
+                loggingBuilder.AddSerilog(dispose: true);
+            });
         // add database
         Services.AddDbContext<MovieQuotesDbContext>(
             op => op.UseSqlite(settingsService.Current.ConnectionString),
