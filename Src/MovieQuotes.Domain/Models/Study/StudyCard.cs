@@ -20,35 +20,28 @@ public class StudyCard
 
     public ICollection<CardProgress> Progresses { get; private set; } = [];
 
-    public DateTime CreatedAt { get; private set; }
+    public DateTime CreatedAt { get; private set; } = DateTime.Now;
 
-    public DateTime ModifiedAt { get; private set; }
+    public DateTime ModifiedAt { get; private set; } = DateTime.Now;
 
     public static StudyCard Create(int studyMaterialId)
     {
         var card = new StudyCard
         {
             StudyMaterialId = studyMaterialId,
-            IsActive = true,
-            CreatedAt = DateTime.Now,
-            ModifiedAt = DateTime.Now
+            IsActive = true, 
         };
-
-        
-    
 
         return card;
     }
 
     public void Deactivate()
     {
-        IsActive = false;
-        ModifiedAt = DateTime.Now;
+        IsActive = false; 
     }
 
     public void Activate()
     {
-        IsActive = true;
-        ModifiedAt = DateTime.Now;
+        IsActive = true; 
     }
 }

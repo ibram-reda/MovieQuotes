@@ -60,6 +60,16 @@ public partial class RecognitionView : UserControl
     {
         if (e.PropertyName == nameof(RecognitionViewModel.IsVideoVisible))
             UpdateCardLayout(this.FindControl<Grid>("CardLayout")?.Bounds.Width ?? 0);
+        if (e.PropertyName == nameof(RecognitionViewModel.DetailsRevealed))
+            AdjestSizeOfContent(observedViewModel?.DetailsRevealed ?? false);
+            
+    }
+
+    private void AdjestSizeOfContent(bool Small)
+    {
+        int fontSize = Small ? 22 : 32;
+        this.FindControl<TextBlock>("ContentTextBlock").FontSize = fontSize;
+
     }
 
     private void UpdateCardLayout(double width)

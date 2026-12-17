@@ -45,14 +45,14 @@ public class AddStudyMaterialToLearningCommandHandler
         try
         {
             var card = StudyCard.Create(studyMaterial.Id);
-            await unitOfWork.StudyCards.AddAsync(card);
+            unitOfWork.StudyCards.Add(card);
             await unitOfWork.SaveAsync(cancellationToken);
 
             var recognitionProgress = CardProgress.Create(card.Id,StudyExerciseType.Recognition);
             var recallProgress = CardProgress.Create(card.Id,StudyExerciseType.ContextRecall);
 
-            await unitOfWork.CardProgress.AddAsync(recallProgress);
-            await unitOfWork.CardProgress.AddAsync(recognitionProgress);
+            unitOfWork.CardProgress.Add(recallProgress);
+            unitOfWork.CardProgress.Add(recognitionProgress);
             await unitOfWork.SaveAsync(cancellationToken);
             await unitOfWork.CommitTransactionAsync();
             result.Payload = true;

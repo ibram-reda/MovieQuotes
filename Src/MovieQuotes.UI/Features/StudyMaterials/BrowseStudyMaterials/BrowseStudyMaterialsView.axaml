@@ -135,14 +135,36 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <CheckBox Content="Draft only"
-                    Classes="filter-toggle"
-                    IsChecked="{Binding DraftOnly, Mode=TwoWay}"
-                    />
-          <CheckBox Content="Vulgar only"
-                    Classes="filter-toggle"
-                    IsChecked="{Binding VulgarOnly, Mode=TwoWay}"
-                    />
+          <TextBlock Text="Draft" Classes="label" />
+          <ComboBox Classes="filter"
+                    ItemsSource="{Binding DraftFilterOptions}"
+                    SelectedItem="{Binding SelectedDraftFilter, Mode=TwoWay}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:StudyMaterialDraftFilterOption">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="Vulgar" Classes="label" />
+          <ComboBox Classes="filter"
+                    ItemsSource="{Binding VulgarFilterOptions}"
+                    SelectedItem="{Binding SelectedVulgarFilter, Mode=TwoWay}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:StudyMaterialVulgarFilterOption">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="Learning" Classes="label" />
+          <ComboBox Classes="filter"
+                    ItemsSource="{Binding LearningFilterOptions}"
+                    SelectedItem="{Binding SelectedLearningFilter, Mode=TwoWay}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:StudyMaterialLearningFilterOption">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
           <TextBox Classes="filter" Width="220" MinHeight="34"
                    Text="{Binding SearchText, Mode=TwoWay}"
                    PlaceholderText="Search materials">
@@ -236,20 +258,31 @@
                             />
 
                 <!-- Card actions: edit, view details, and delete. -->
-                <Grid Grid.Row="5" ColumnDefinitions="auto,auto,*,auto" VerticalAlignment="Bottom">
+                <Grid Grid.Row="5" ColumnDefinitions="auto,auto,auto,*,auto" VerticalAlignment="Bottom">
+                  
                   <Button Grid.Column="0" Classes="secondary-action"
+                          Command="{Binding $parent[ItemsControl].((vm:BrowseStudyMaterialsViewModel)DataContext).AddToLearningCommand}"
+                          CommandParameter="{Binding}"
+                          ToolTip.Tip="Start learning"
+                          IsVisible="{Binding CanAddToLearning}" >
+                          <PathIcon Data="{StaticResource collections_add_regular}"/> 
+                  </Button>
+
+                  <Button Grid.Column="1" Classes="secondary-action"
                           Command="{Binding $parent[ItemsControl].((vm:BrowseStudyMaterialsViewModel)DataContext).EditMaterialCommand}"
                           CommandParameter="{Binding}">
                     <PathIcon Data="{StaticResource edit_regular}" />
                   </Button>
 
-                  <Button Grid.Column="1" Classes="secondary-action"
+                  <Button Grid.Column="2" Classes="secondary-action"
                           Command="{Binding $parent[ItemsControl].((vm:BrowseStudyMaterialsViewModel)DataContext).ShowMaterialDetailsCommand}"
                           CommandParameter="{Binding}"
                           Content="View details" />
 
+                  
+
                   <!--Play Button-->
-                  <Button Grid.Column="3" Classes="icon-only"
+                  <Button Grid.Column="4" Classes="icon-only"
                           Command="{Binding $parent[ItemsControl].((vm:BrowseStudyMaterialsViewModel)DataContext).PlayMaterialCommand}"
                           CommandParameter="{Binding}">
                     <PathIcon Data="{StaticResource speaker_regular}" />

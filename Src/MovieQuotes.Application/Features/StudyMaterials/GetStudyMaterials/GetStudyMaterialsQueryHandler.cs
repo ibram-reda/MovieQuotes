@@ -42,11 +42,32 @@ public class GetStudyMaterialsQueryHandler
         if (!request.PartOfSpeech?.Equals("Any Type",StringComparison.OrdinalIgnoreCase)??true)
             query = query.Where(material => material.PartOfSpeech == request.PartOfSpeech);
 
-        if (request.DraftOnly)
-            query = query.Where(material => material.IsDraft);
+        query = request.DraftFilter switch
+        {
+            StudyMaterialDraftFilter.Draft => query.Where(material => material.IsDraft),
+            StudyMaterialDraftFilter.NotDraft => query.Where(material => !material.IsDraft),
+            _ => query
+        };
 
-        if (request.VulgarOnly)
-            query = query.Where(material => material.IsVulgar);
+        query = request.VulgarFilter switch
+        {
+            StudyMaterialVulgarFilter.Vulgar => query.Where(material => material.IsVulgar),
+            StudyMaterialVulgarFilter.NotVulgar => query.Where(material => !material.IsVulgar),
+            _ => query
+        };
+
+        query = request.LearningFilter switch
+        {
+            StudyMaterialLearningFilter.Learning =>
+                query.Where(material => material.StudyCards.Any(card => card.IsActive)),
+            StudyMaterialLearningFilter.NotInLearning =>
+                query.Where(material => !material.StudyCards.Any()),
+            StudyMaterialLearningFilter.StoppedLearning =>
+                query.Where(material =>
+                    material.StudyCards.Any() &&
+                    !material.StudyCards.Any(card => card.IsActive)),
+            _ => query
+        };
 
         if (!string.IsNullOrWhiteSpace(request.SearchText))
         {
@@ -84,12 +105,19 @@ public class GetStudyMaterialsQueryHandler
                 .ThenByDescending(material => material.Id)
         };
 
-        var materials = await orderedQuery
+        var materialEntities = await orderedQuery
             .Skip(itemCountToSkip)
             .Take((int)request.ResultPerPage)
             .Include(a=>a.Phrase)
-            .Select(material => material.ToStudyMaterial())
+            .Include(material => material.StudyCards)
             .ToListAsync(cancellationToken);
+
+        var materials = materialEntities.Select(material =>
+        {
+            var studyMaterial = material.ToStudyMaterial();
+            studyMaterial.IsCurrentlyLearning = material.StudyCards.Count > 0;
+            return studyMaterial;
+        }).ToList();
 
         result.Payload = materials;
         result.Count = totalCount;

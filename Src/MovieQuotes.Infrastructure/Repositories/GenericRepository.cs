@@ -47,4 +47,9 @@ public class GenericRepository<T> : IGenericRepository<T> where T : class
         _dbSet.Remove(entity);
         return true;
     }
+
+    public void Add(T entity)
+    {
+        _dbSet.Add(entity);
+    }
 }

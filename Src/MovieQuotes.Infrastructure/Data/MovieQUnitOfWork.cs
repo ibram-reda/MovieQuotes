@@ -77,6 +77,12 @@ public class MovieQUnitOfWork : IMovieQUnitOfWork
             await _transaction.RollbackAsync(cancellationToken);
             return true;
         }
+        catch(Exception exp)
+        {
+            //this.logger?.LogError(exp, "Error rolling back transaction.");
+            Console.WriteLine($"Error rolling back transaction: {exp.Message}");
+            return false;
+        }
         finally
         {
             await _transaction.DisposeAsync();

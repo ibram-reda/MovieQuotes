@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using MovieQuotes.Application.Features.Movies.Models;
 using MovieQuotes.Application.Features.Movies.Queries;
 using MovieQuotes.Application.Features.StudyMaterials.GetPartOfSpeechCounts;
+using MovieQuotes.Application.Features.StudyMaterials.AddStudyMaterialToLearning;
 using MovieQuotes.Application.Features.StudyMaterials.GetStudyMaterial;
 using MovieQuotes.Application.Features.StudyMaterials.GetStudyMaterialLevels;
 using MovieQuotes.Application.Features.StudyMaterials.GetStudyMaterials;
@@ -23,6 +24,9 @@ using System.Linq;
 using System.Threading.Tasks;
 
 public sealed record StudyMaterialSortOption(StudyMaterialSortOrder Value, string Label);
+public sealed record StudyMaterialDraftFilterOption(StudyMaterialDraftFilter Value, string Label);
+public sealed record StudyMaterialLearningFilterOption(StudyMaterialLearningFilter Value, string Label);
+public sealed record StudyMaterialVulgarFilterOption(StudyMaterialVulgarFilter Value, string Label);
 
 public partial class BrowseStudyMaterialsViewModel : PageViewModelBase
 {
@@ -33,6 +37,7 @@ public partial class BrowseStudyMaterialsViewModel : PageViewModelBase
     private readonly VideoClipQueryHandler videoClipQueryHandler;
     private readonly GetStudyMaterialQueryHandler getStudyMaterialHandler;
     private readonly EditStudyMaterialCommandHandler editStudyMaterialHandler;
+    private readonly AddStudyMaterialToLearningCommandHandler addStudyMaterialToLearningHandler;
     public ObservableCollection<StudyMaterial> Materials { get; } = [];
     public ObservableCollection<MovieWithStudyMaterialCount> Movies { get; } = [];
     public ObservableCollection<LevelFilter> Levels { get; } = [];
@@ -42,6 +47,25 @@ public partial class BrowseStudyMaterialsViewModel : PageViewModelBase
         new(StudyMaterialSortOrder.ModifiedDate, "Modified date"),
         new(StudyMaterialSortOrder.CreatedDate, "Created date"),
         new(StudyMaterialSortOrder.Alphabetical, "Alphabetical")
+    ];
+    public IReadOnlyList<StudyMaterialDraftFilterOption> DraftFilterOptions { get; } =
+    [
+        new(StudyMaterialDraftFilter.All, "All"),
+        new(StudyMaterialDraftFilter.Draft, "Draft"),
+        new(StudyMaterialDraftFilter.NotDraft, "Not Draft")
+    ];
+    public IReadOnlyList<StudyMaterialLearningFilterOption> LearningFilterOptions { get; } =
+    [
+        new(StudyMaterialLearningFilter.All, "All"),
+        new(StudyMaterialLearningFilter.Learning, "Learning"),
+        new(StudyMaterialLearningFilter.NotInLearning, "Not in Learning"),
+        new(StudyMaterialLearningFilter.StoppedLearning, "Stopped Learning")
+    ];
+    public IReadOnlyList<StudyMaterialVulgarFilterOption> VulgarFilterOptions { get; } =
+    [
+        new(StudyMaterialVulgarFilter.All, "All"),
+        new(StudyMaterialVulgarFilter.Vulgar, "Vulgar"),
+        new(StudyMaterialVulgarFilter.NotVulgar, "Not Vulgar")
     ];
 
     [ObservableProperty]
@@ -57,10 +81,15 @@ public partial class BrowseStudyMaterialsViewModel : PageViewModelBase
     private string searchText = string.Empty;
 
     [ObservableProperty]
-    private bool draftOnly;
+    private StudyMaterialDraftFilterOption selectedDraftFilter = new(StudyMaterialDraftFilter.All, "All");
 
     [ObservableProperty]
-    private bool vulgarOnly;
+    private StudyMaterialVulgarFilterOption selectedVulgarFilter =
+        new(StudyMaterialVulgarFilter.All, "All");
+
+    [ObservableProperty]
+    private StudyMaterialLearningFilterOption selectedLearningFilter =
+        new(StudyMaterialLearningFilter.All, "All");
 
     [ObservableProperty]
     private StudyMaterialSortOption sortOrder = new(StudyMaterialSortOrder.ModifiedDate, "Modified date");
@@ -124,6 +153,7 @@ public partial class BrowseStudyMaterialsViewModel : PageViewModelBase
         VideoClipQueryHandler videoClipQueryHandler,
         GetStudyMaterialQueryHandler getStudyMaterialHandler,
         EditStudyMaterialCommandHandler editStudyMaterialHandler,
+        AddStudyMaterialToLearningCommandHandler addStudyMaterialToLearningHandler,
         NavigationService navigation,
         INotificationService notificationService,
         MediaService mediaService)
@@ -136,6 +166,7 @@ public partial class BrowseStudyMaterialsViewModel : PageViewModelBase
         this.videoClipQueryHandler = videoClipQueryHandler;
         this.getStudyMaterialHandler = getStudyMaterialHandler;
         this.editStudyMaterialHandler = editStudyMaterialHandler;
+        this.addStudyMaterialToLearningHandler = addStudyMaterialToLearningHandler;
         this.notificationService = notificationService;
         this.mediaService = mediaService;
     }
@@ -254,6 +285,35 @@ public partial class BrowseStudyMaterialsViewModel : PageViewModelBase
         await NavigationService.NavigateToAsync<StudyMaterialDetailsViewModel>(material.Id);
     }
 
+    [RelayCommand]
+    private async Task AddToLearning(StudyMaterial material)
+    {
+        if (material is null || material.Id <= 0 || !material.CanAddToLearning)
+            return;
+
+        IsBusy = true;
+        try
+        {
+            var result = await addStudyMaterialToLearningHandler.Handle(
+                new AddStudyMaterialToLearningCommand(material.Id),
+                CancellationToken.None);
+            if (result.IsError)
+            {
+                HandleErrors(result.Errors);
+                return;
+            }
+
+            if (Materials.Count == 1 && CurrentPageNumber > 0)
+                CurrentPageNumber--;
+
+            await LoadMaterialsAsync(CurrentPageNumber);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
     private async Task LoadMaterialsAsync(uint pageNumber)
     {
         IsBusy = true;
@@ -265,8 +325,9 @@ public partial class BrowseStudyMaterialsViewModel : PageViewModelBase
                 Level = SelectedLevel?.Level ?? string.Empty,
                 PartOfSpeech = SelectedPartOfSpeech?.PartOfSpeech,
                 SearchText = SearchText,
-                DraftOnly = DraftOnly,
-                VulgarOnly = VulgarOnly,
+                DraftFilter = SelectedDraftFilter.Value,
+                LearningFilter = SelectedLearningFilter.Value,
+                VulgarFilter = SelectedVulgarFilter.Value,
                 SortOrder = SortOrder.Value,
                 PageNumber = pageNumber,
                 ResultPerPage = ResultPerPage
@@ -318,8 +379,9 @@ public partial class BrowseStudyMaterialsViewModel : PageViewModelBase
         SelectedLevel = Levels.FirstOrDefault();
         SelectedPartOfSpeech = PartOfSpeechCounts.FirstOrDefault();
         SearchText = string.Empty;
-        DraftOnly = false;
-        VulgarOnly = false;
+        SelectedDraftFilter = DraftFilterOptions[0];
+        SelectedLearningFilter = LearningFilterOptions[0];
+        SelectedVulgarFilter = VulgarFilterOptions[0];
         await ApplyFilters();
     }
 
